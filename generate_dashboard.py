@@ -136,6 +136,7 @@ def normalize(r):
         "er": round(float(er) * 100, 2),
         "followers": r.get("followers") or 0,
         "date": r.get("post_date") or "",
+        "seen": (r.get("created_at") or "")[:10],  # first day the radar found it
         "url": r.get("post_url") or f"https://www.xiaohongshu.com/explore/{post_id}",
         "video": bool(r.get("is_video")) or r.get("post_type") == "视频",
         "ratio": 0,
@@ -312,6 +313,10 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 500;
     padding: 2.5px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
   .badge .ic { width: 10.5px; height: 10.5px; }
+  .badge.bwk { color: #fff; border-color: var(--red); background: var(--red); }
+  .chip2.cwk.on { border-color: var(--red); color: #fff; background: var(--red); }
+  .wknote { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6;
+    border: 1px solid rgba(240,63,63,.35); background: rgba(240,63,63,.06); }
   .badge.bnew { color: var(--pink); border-color: rgba(255,107,157,.45); background: rgba(255,107,157,.07); }
   .badge.bhorse { color: var(--orange); border-color: rgba(240,163,63,.45); background: rgba(240,163,63,.07); }
   .badge.bbait { color: var(--accent); border-color: rgba(94,161,255,.4); background: rgba(94,161,255,.07); }
@@ -452,6 +457,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="chips" id="trends"></div>
 </header>
 <main>
+  <div class="wknote" id="wkNote" style="display:none"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
   <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
@@ -483,13 +489,15 @@ DATA.forEach(d => {
   d.kwHit = !!d.kw;
 });
 const PRESETS = [
+  { k: 'pw', icon: 'flame', label: '本周 Top 10', f: d => d.wk },
   { k: 'px', icon: 'trend', label: '真爆款 ×2+', f: d => (d.x || 0) >= 2 },
   { k: 'pn', icon: 'star', label: '近7天', f: d => d.days !== null && d.days <= 7 },
   { k: 'ph', icon: 'zap', label: '黑马', f: d => d.horse },
   { k: 'pb', icon: 'magnet', label: '引流帖', f: d => d.bait },
   { k: 'pk', icon: 'search', label: '关键词找到的', f: d => d.kwHit },
 ];
-const presetOn = {};
+// open on this week's Top 10 so the weekly check starts with the 10 to read
+const presetOn = { pw: DATA.some(d => d.wk) };
 
 function toast(msg, ok) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -615,6 +623,7 @@ function card(d, idx) {
         <a class="who" href="${home}" target="_blank">@${esc(d.competitor)}</a>
         <span class="badge">${d.type || '-'}</span>
         ${d.kw ? '<span class="badge bkw" title="这条是搜这个关键词找到的">' + I('search') + esc(d.kw) + '</span>' : ''}
+        ${d.wk ? '<span class="badge bwk" title="本周雷达第一次抓到、超出同组中位数最多的 10 条之一">' + I('flame') + '本周Top</span>' : ''}
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
         ${d.bait ? '<span class="badge bbait" title="「留言XX」引流打法 — 评论被引流放大,漏斗设计值得学">' + I('magnet') + '引流</span>' : ''}
@@ -682,6 +691,10 @@ function render() {
   arr.slice(0, shown).forEach((d, i) => grid.appendChild(card(d, i)));
   $('empty').style.display = arr.length ? 'none' : '';
   $('moreWrap').style.display = arr.length > shown ? '' : 'none';
+  const nNew = DATA.filter(d => d.isnew).length;
+  $('wkNote').style.display = presetOn.pw ? '' : 'none';
+  $('wkNote').innerHTML = '<b>🔥 本周 Top 10</b>:这周雷达第一次抓到 ' + nNew
+    + ' 条笔记,这里是超出同组中位数最多的 10 条。每周三更新。再点一次上面的「本周 Top 10」就能看全部笔记。';
 }
 
 
@@ -726,8 +739,9 @@ $('moreBtn').onclick = () => { shown += PAGE; render(); };
 // preset quick filters
 $('presets').innerHTML = '<span class="lbl">快筛</span>';
 PRESETS.forEach(p => {
-  const c = document.createElement('span'); c.className = 'chip2';
+  const c = document.createElement('span'); c.className = 'chip2' + (p.k === 'pw' ? ' cwk' : '');
   c.innerHTML = I(p.icon) + esc(p.label);
+  c.classList.toggle('on', !!presetOn[p.k]);
   c.onclick = () => { presetOn[p.k] = !presetOn[p.k]; c.classList.toggle('on', presetOn[p.k]); shown = PAGE; render(); };
   $('presets').appendChild(c);
 });
@@ -1321,14 +1335,39 @@ def main():
     # outlier multiplier: a note's engagement (likes + saves + comments) vs the
     # median of the group it came from - the account's own notes, or that
     # keyword's search results (keyword results carry no follower counts)
+    # Notes found the same week they were posted are judged only against other
+    # brand-new notes of that keyword: a 5-day-old note can't match half-year hits.
     import statistics
+    today_d = datetime.now(timezone.utc).date()
+
+    def _d(s):
+        try:
+            return datetime.strptime(s[:10], "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return None
+
+    def group(p):
+        seen, posted = _d(p.get("seen")), _d(p.get("date"))
+        fresh = bool(p["kw"] and seen and posted and (seen - posted).days <= 8)
+        return p["src"] + ("\u0001new" if fresh else "")
+
     by_src = {}
     for p in unique:
-        by_src.setdefault(p["src"], []).append(p["eng"] or 0)
+        by_src.setdefault(group(p), []).append(p["eng"] or 0)
     for p in unique:
-        engs = [e for e in by_src[p["src"]] if e > 0]
+        engs = [e for e in by_src[group(p)] if e > 0]
         med = statistics.median(engs) if len(engs) >= 3 else 0
         p["x"] = round((p["eng"] or 0) / med, 1) if med > 0 else 0
+
+    # 本周 Top 10: of the notes the radar found for the first time in the last
+    # 7 days, the 10 that beat their group's median the most
+    new = [p for p in unique
+           if _d(p.get("seen")) and (today_d - _d(p["seen"])).days <= 7]
+    for p in new:
+        p["isnew"] = True
+    for p in sorted(new, key=lambda p: (-(p.get("x") or 0), -(p["eng"] or 0)))[:10]:
+        p["wk"] = True
+    print(f"  本周新发现 {len(new)} 条, Top 10 已标出")
 
     # trending hashtags among outlier posts
     from collections import Counter

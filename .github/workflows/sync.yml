@@ -24,6 +24,9 @@ jobs:
           KW_RESULTS: ${{ vars.KW_RESULTS }}
           KW_SORT: ${{ vars.KW_SORT }}
           KW_TIME: ${{ vars.KW_TIME }}
+          KW_FRESH_RESULTS: ${{ vars.KW_FRESH_RESULTS }}
+          KW_FRESH_TIME: ${{ vars.KW_FRESH_TIME }}
+          MAX_RUN_COST: ${{ vars.MAX_RUN_COST }}
           KW_KEEP: ${{ vars.KW_KEEP }}
           MIN_ER: ${{ vars.MIN_ER }}
           MIN_COMMENTS: ${{ vars.MIN_COMMENTS }}

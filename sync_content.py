@@ -37,6 +37,7 @@ Env (tuning, all optional, GitHub Actions *Variables*):
   KW_TIME (halfYear)  KW_KEEP (10)  MIN_ER (0.02)  MIN_COMMENTS (10)
   MIN_ENGAGE (10)  OUTLIER_X (1.5)  TOP_N_PER_COMP (3)  MAX_PER_COMP (15)
   DAYS_BACK (120)  MAX_ROWS (2500)  PARALLEL_RUNS (4)
+  KW_FRESH_RESULTS (15, 0 = off)  KW_FRESH_TIME (week)  MAX_RUN_COST (0.60)
 """
 
 import json
@@ -85,6 +86,13 @@ KW_SORT        = _envs("KW_SORT", "mostLiked",
                        ("general", "latest", "mostLiked", "mostCommented", "mostSaved"))
 KW_TIME        = _envs("KW_TIME", "halfYear", ("all", "day", "week", "halfYear"))
 KW_KEEP        = _envi("KW_KEEP", 10)
+# second search per keyword: the newest notes (this week), so every sync brings
+# fresh notes and not only the same half-year hits. 0 turns it off.
+KW_FRESH_RESULTS = min(FREE_PLAN_NOTES, max(0, _envi("KW_FRESH_RESULTS", 15)))
+KW_FRESH_TIME  = _envs("KW_FRESH_TIME", "week", ("day", "week"))
+# budget lock: if a sync could cost more than this (US$), the lowest-priority
+# searches (this-week searches first, last keyword first) are skipped
+MAX_RUN_COST   = _envf("MAX_RUN_COST", 0.60)
 MIN_ER         = _envf("MIN_ER", 0.02)
 MIN_COMMENTS   = _envi("MIN_COMMENTS", 10)
 MIN_ENGAGE     = _envi("MIN_ENGAGE", 10)
@@ -230,6 +238,20 @@ def scrape(token, jobs):
             except Exception as exc:
                 print(f"  [{label}] could not start: {exc}")
                 results[label] = None
+        results.update(wait_runs(token, runs))
+    # 小红书's data source sometimes fails for a minute: give each failed
+    # search one more try (a failed run only costs its US$0.005 start fee)
+    retry = [(label, inp) for label, inp in jobs
+             if results.get(label) is None and not label.startswith("acc:")]
+    if retry:
+        print(f"  retrying {len(retry)} failed search(es) once: "
+              + ", ".join(l for l, _ in retry))
+        runs = {}
+        for label, inp in retry:
+            try:
+                runs[start_run(token, inp)] = label
+            except Exception as exc:
+                print(f"  [{label}] retry could not start: {exc}")
         results.update(wait_runs(token, runs))
     return results
 
@@ -416,7 +438,8 @@ def build_rows(results, today):
             print(f"  @{names.get(cid, src)[:28]:<29}{len(notes):>5}{len(kept):>5}{rescued:>5}"
                   f"  中位互动 {int(med)} · {fol:,} 粉")
         else:
-            kw = label[3:]
+            fresh = label.startswith("kwnew:")
+            kw = label.split(":", 1)[1]
             kw_items.extend(notes)
             recs = [r for r in (note_row(n, kw, "KW", followers.get(
                 (n.get("authorId") or "").lower(), 0), today) for n in notes) if r]
@@ -425,7 +448,8 @@ def build_rows(results, today):
             for r in kept:
                 # an account's own row wins over the keyword copy of the same note
                 rows.setdefault(r["row"]["post_id"], r["row"])
-            print(f"  🔍 {kw[:27]:<28}{len(notes):>5}{len(kept):>5}{0:>5}  {KW_SORT}/{KW_TIME}")
+            how = f"mostLiked/{KW_FRESH_TIME}" if fresh else f"{KW_SORT}/{KW_TIME}"
+            print(f"  🔍 {kw[:27]:<28}{len(notes):>5}{len(kept):>5}{0:>5}  {how}")
     return list(rows.values()), kw_items, set(followers)
 
 
@@ -443,19 +467,36 @@ def main():
     if NOTES_PER_ACCOUNT > FREE_PLAN_NOTES or KW_RESULTS > FREE_PLAN_NOTES:
         print(f"  NOTE: Apify's free plan returns at most {FREE_PLAN_NOTES} notes per run "
               "for this actor; higher settings need a paid Apify plan.")
-    est = (len(accounts) * (PRICE_START + PRICE_PROFILE + NOTES_PER_ACCOUNT * PRICE_NOTE)
-           + len(keywords) * (PRICE_START + KW_RESULTS * PRICE_NOTE))
-    print(f"  most this run can cost on Apify: about US${est:.2f}")
-
+    # priority order: accounts, the half-year search per keyword, then the
+    # this-week search per keyword. The budget lock trims from the end.
     jobs = [(f"acc:{a}", {"creators": [a], "includeCreatorNotes": True,
                           "maxNotesPerCreator": NOTES_PER_ACCOUNT,
-                          "maxItems": NOTES_PER_ACCOUNT})
+                          "maxItems": NOTES_PER_ACCOUNT},
+             PRICE_START + PRICE_PROFILE + NOTES_PER_ACCOUNT * PRICE_NOTE)
             for a in accounts]
     jobs += [(f"kw:{k}", {"keywords": [k], "maxResultsPerKeyword": KW_RESULTS,
                           "searchSort": KW_SORT, "searchTime": KW_TIME,
-                          "maxItems": KW_RESULTS})
+                          "maxItems": KW_RESULTS},
+              PRICE_START + KW_RESULTS * PRICE_NOTE)
              for k in keywords]
-    results = scrape(token, jobs)
+    if KW_FRESH_RESULTS:
+        jobs += [(f"kwnew:{k}", {"keywords": [k], "maxResultsPerKeyword": KW_FRESH_RESULTS,
+                                 "searchSort": "mostLiked", "searchTime": KW_FRESH_TIME,
+                                 "maxItems": KW_FRESH_RESULTS},
+                  PRICE_START + KW_FRESH_RESULTS * PRICE_NOTE)
+                 for k in keywords]
+    est = sum(c for _, _, c in jobs)
+    skipped = []
+    while jobs and est > MAX_RUN_COST + 1e-9:
+        label, _, cost = jobs.pop()
+        est -= cost
+        skipped.append(label)
+    print(f"  most this run can cost on Apify: about US${est:.2f} "
+          f"(budget lock US${MAX_RUN_COST:.2f})")
+    if skipped:
+        print(f"  BUDGET LOCK: skipped {len(skipped)} search(es) to stay under "
+              f"US${MAX_RUN_COST:.2f}: " + ", ".join(reversed(skipped)))
+    results = scrape(token, [(label, inp) for label, inp, _ in jobs])
 
     today = datetime.now(timezone.utc).date().isoformat()
     rows, kw_items, tracked = build_rows(results, today)
