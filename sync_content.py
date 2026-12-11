@@ -220,6 +220,13 @@ def scrape(token, jobs):
             try:
                 runs[start_run(token, inp)] = label
                 print(f"  started {label}")
+            except urllib.error.HTTPError as exc:
+                if exc.code == 401:
+                    print("ERROR: Apify rejected APIFY_TOKEN. Copy the full token again from "
+                          "console.apify.com/settings/integrations into the repo's Secrets.")
+                    sys.exit(1)
+                print(f"  [{label}] could not start: {exc}")
+                results[label] = None
             except Exception as exc:
                 print(f"  [{label}] could not start: {exc}")
                 results[label] = None
