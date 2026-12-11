@@ -224,17 +224,17 @@
       <div id="shootList"></div>
     </section>
     <section id="secPick">
-      <h2><svg class="ic"><use href="#i-flame"/></svg>本周待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
+      <h2><svg class="ic"><use href="#i-flame"/></svg>本轮待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
       <div id="pickList"></div>
     </section>
   </div>
   <div class="page" id="p-radar"><div id="radarWrap"></div></div>
   <div class="page sop" id="p-sop">
     <section>
-      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 每周选题流程(周一,约30分钟)</h3>
+      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 选题流程(每月 1、11、21 号同步后,约30分钟)</h3>
       <ol>
-        <li>打开<b>爆款雷达</b>,点快筛「<b>真爆款 ×2+</b>」+「<b>近7天</b>」</li>
-        <li>看「爆款热词」确认本周主题方向(热词越多的主题越优先)</li>
+        <li>打开<b>爆款雷达</b>,网页一打开就是「<b>本轮 Top 10</b>」,先看这 10 条</li>
+        <li>看「爆款热词」确认这一轮的主题方向(热词越多的主题越优先)</li>
         <li>挑 <b>3–5 条</b>适合改编的。标准:话题跟我们相关 / Hook 可复制 / 我们拍得出来</li>
         <li>每条点「<b>Brief</b>」复制 → 发到拍摄群</li>
         <li>把选中的卡片<b>拖到「拍摄中」</b></li>
@@ -278,7 +278,7 @@
         <li><b>Username</b>:竞对账号贴小红书<b>主页</b>链接(xiaohongshu.com/user/profile/…,不要贴笔记链接);关键词直接写词</li>
         <li><b>Tracker</b>:竞对账号填 <b>XHS</b>,关键词填 <b>KW</b></li>
         <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
-        <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
+        <li>下一次同步(每月 1、11、21 号)自动生效;停止追踪 = 取消勾,不用删行</li>
       </ol>
       <p>加账号的标准:跟我们领域相关 / 内容有爆款相 / 值得学。发现雷达里某账号长期没爆款,把它 Active 取消,腾出额度换新的。</p>
     </section>
@@ -293,7 +293,7 @@
         <tr><th>现象</th><th>原因</th><th>解决</th></tr>
         <tr><td>改了状态没反应 / 报错</td><td>网络断了,或页面是旧版</td><td>刷新页面(Ctrl+Shift+R)再试</td></tr>
         <tr><td>队友改的状态我看不到</td><td>页面最多 10 分钟同步一次</td><td>刷新页面即可;自己的改动是即时的</td></tr>
-        <tr><td>网页打不开 / 数据是空的</td><td>每周自动更新那天可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
+        <tr><td>网页打不开 / 数据是空的</td><td>自动更新那天(每月 1、11、21 号)可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
       </table>
       <p>状态存在云端(Supabase),换电脑、关机都不会丢,全团队实时共享。</p>
     </section>
@@ -316,7 +316,7 @@
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const SUPA = 'https://hpzdpfkyjhensqzraryu.supabase.co';
 const ANON = 'https://cindyngproperties.github.io/my-viral-radar/';
-document.getElementById('updated').textContent = '数据更新于 2026-12-11 18:40 (GMT+8)';
+document.getElementById('updated').textContent = '数据更新于 2026-12-11 19:15 (GMT+8)';
 
 const $ = id => document.getElementById(id);
 const I = n => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
