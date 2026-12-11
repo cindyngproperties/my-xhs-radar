@@ -86,6 +86,13 @@ alter table competitors enable row level security;
 revoke all on posts       from anon;
 revoke all on competitors from anon;
 
+-- 后台脚本用的 secret key(service_role)要能读写两张表。
+-- 新的 Supabase 项目不会自动给权限,所以这里写明。
+grant usage on schema public to service_role;
+grant all on posts, competitors to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+grant usage on schema public to anon;
 grant select on posts to anon;
 grant update (status) on posts to anon;
 
