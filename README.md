@@ -50,7 +50,7 @@
 
 ## 第 4 步 · 开网页
 
-仓库 → **Settings → Pages** → Source 选 **Deploy from a branch** → Branch **main**,文件夹 **/docs** → Save。
+✅ 已经开好了(main 分支的 /docs)。以后想检查:仓库 → **Settings → Pages**。
 
 ## 第 5 步 · 首次运行
 
