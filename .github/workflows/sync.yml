@@ -2,8 +2,8 @@ name: Sync Content
 
 on:
   schedule:
-    # 默认:每周三 11:00 大马时间(UTC 03:00),跟 IG 雷达(周一)错开。想改时间就编辑这一行。
-    - cron: "0 3 * * 3"
+    # 每月 1、11、21 号 11:00 大马时间(UTC 03:00),大约每 10 天一次,省 Apify 额度给 IG 雷达。
+    - cron: "0 3 1,11,21 * *"
   workflow_dispatch:
 
 jobs:

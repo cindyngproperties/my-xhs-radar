@@ -33,11 +33,11 @@ generated columns and are never written.
 
 Env (required): APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 Env (tuning, all optional, GitHub Actions *Variables*):
-  NOTES_PER_ACCOUNT (15)  KW_RESULTS (15)  KW_SORT (mostLiked)
+  NOTES_PER_ACCOUNT (15)  KW_RESULTS (10)  KW_SORT (mostLiked)
   KW_TIME (halfYear)  KW_KEEP (10)  MIN_ER (0.02)  MIN_COMMENTS (10)
   MIN_ENGAGE (10)  OUTLIER_X (1.5)  TOP_N_PER_COMP (3)  MAX_PER_COMP (15)
   DAYS_BACK (120)  MAX_ROWS (2500)  PARALLEL_RUNS (4)
-  KW_FRESH_RESULTS (15, 0 = off)  KW_FRESH_TIME (week)  MAX_RUN_COST (0.60)
+  KW_FRESH_RESULTS (10, 0 = off)  KW_FRESH_TIME (week)  MAX_RUN_COST (0.35)
 """
 
 import json
@@ -81,18 +81,18 @@ def _envs(name, default, allowed):
 
 
 NOTES_PER_ACCOUNT = max(5, _envi("NOTES_PER_ACCOUNT", 15))
-KW_RESULTS     = max(5, _envi("KW_RESULTS", 15))
+KW_RESULTS     = max(5, _envi("KW_RESULTS", 10))
 KW_SORT        = _envs("KW_SORT", "mostLiked",
                        ("general", "latest", "mostLiked", "mostCommented", "mostSaved"))
 KW_TIME        = _envs("KW_TIME", "halfYear", ("all", "day", "week", "halfYear"))
 KW_KEEP        = _envi("KW_KEEP", 10)
 # second search per keyword: the newest notes (this week), so every sync brings
 # fresh notes and not only the same half-year hits. 0 turns it off.
-KW_FRESH_RESULTS = min(FREE_PLAN_NOTES, max(0, _envi("KW_FRESH_RESULTS", 15)))
+KW_FRESH_RESULTS = min(FREE_PLAN_NOTES, max(0, _envi("KW_FRESH_RESULTS", 10)))
 KW_FRESH_TIME  = _envs("KW_FRESH_TIME", "week", ("day", "week"))
 # budget lock: if a sync could cost more than this (US$), the lowest-priority
 # searches (this-week searches first, last keyword first) are skipped
-MAX_RUN_COST   = _envf("MAX_RUN_COST", 0.60)
+MAX_RUN_COST   = _envf("MAX_RUN_COST", 0.35)
 MIN_ER         = _envf("MIN_ER", 0.02)
 MIN_COMMENTS   = _envi("MIN_COMMENTS", 10)
 MIN_ENGAGE     = _envi("MIN_ENGAGE", 10)

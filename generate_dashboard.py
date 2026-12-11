@@ -489,14 +489,14 @@ DATA.forEach(d => {
   d.kwHit = !!d.kw;
 });
 const PRESETS = [
-  { k: 'pw', icon: 'flame', label: '本周 Top 10', f: d => d.wk },
+  { k: 'pw', icon: 'flame', label: '本轮 Top 10', f: d => d.wk },
   { k: 'px', icon: 'trend', label: '真爆款 ×2+', f: d => (d.x || 0) >= 2 },
   { k: 'pn', icon: 'star', label: '近7天', f: d => d.days !== null && d.days <= 7 },
   { k: 'ph', icon: 'zap', label: '黑马', f: d => d.horse },
   { k: 'pb', icon: 'magnet', label: '引流帖', f: d => d.bait },
   { k: 'pk', icon: 'search', label: '关键词找到的', f: d => d.kwHit },
 ];
-// open on this week's Top 10 so the weekly check starts with the 10 to read
+// open on this round's Top 10 so each check starts with the 10 to read
 const presetOn = { pw: DATA.some(d => d.wk) };
 
 function toast(msg, ok) {
@@ -623,7 +623,7 @@ function card(d, idx) {
         <a class="who" href="${home}" target="_blank">@${esc(d.competitor)}</a>
         <span class="badge">${d.type || '-'}</span>
         ${d.kw ? '<span class="badge bkw" title="这条是搜这个关键词找到的">' + I('search') + esc(d.kw) + '</span>' : ''}
-        ${d.wk ? '<span class="badge bwk" title="本周雷达第一次抓到、超出同组中位数最多的 10 条之一">' + I('flame') + '本周Top</span>' : ''}
+        ${d.wk ? '<span class="badge bwk" title="这一轮雷达第一次抓到、超出同组中位数最多的 10 条之一">' + I('flame') + '本轮Top</span>' : ''}
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
         ${d.bait ? '<span class="badge bbait" title="「留言XX」引流打法 — 评论被引流放大,漏斗设计值得学">' + I('magnet') + '引流</span>' : ''}
@@ -693,8 +693,8 @@ function render() {
   $('moreWrap').style.display = arr.length > shown ? '' : 'none';
   const nNew = DATA.filter(d => d.isnew).length;
   $('wkNote').style.display = presetOn.pw ? '' : 'none';
-  $('wkNote').innerHTML = '<b>🔥 本周 Top 10</b>:这周雷达第一次抓到 ' + nNew
-    + ' 条笔记,这里是超出同组中位数最多的 10 条。每周三更新。再点一次上面的「本周 Top 10」就能看全部笔记。';
+  $('wkNote').innerHTML = '<b>🔥 本轮 Top 10</b>:这一轮雷达第一次抓到 ' + nNew
+    + ' 条笔记,这里是超出同组中位数最多的 10 条。每月 1、11、21 号更新。再点一次上面的「本轮 Top 10」就能看全部笔记。';
 }
 
 
@@ -1000,17 +1000,17 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
       <div id="shootList"></div>
     </section>
     <section id="secPick">
-      <h2><svg class="ic"><use href="#i-flame"/></svg>本周待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
+      <h2><svg class="ic"><use href="#i-flame"/></svg>本轮待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
       <div id="pickList"></div>
     </section>
   </div>
   <div class="page" id="p-radar"><div id="radarWrap"></div></div>
   <div class="page sop" id="p-sop">
     <section>
-      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 每周选题流程(周一,约30分钟)</h3>
+      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 选题流程(每月 1、11、21 号同步后,约30分钟)</h3>
       <ol>
-        <li>打开<b>爆款雷达</b>,点快筛「<b>真爆款 ×2+</b>」+「<b>近7天</b>」</li>
-        <li>看「爆款热词」确认本周主题方向(热词越多的主题越优先)</li>
+        <li>打开<b>爆款雷达</b>,网页一打开就是「<b>本轮 Top 10</b>」,先看这 10 条</li>
+        <li>看「爆款热词」确认这一轮的主题方向(热词越多的主题越优先)</li>
         <li>挑 <b>3–5 条</b>适合改编的。标准:话题跟我们相关 / Hook 可复制 / 我们拍得出来</li>
         <li>每条点「<b>Brief</b>」复制 → 发到拍摄群</li>
         <li>把选中的卡片<b>拖到「拍摄中」</b></li>
@@ -1054,7 +1054,7 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
         <li><b>Username</b>:竞对账号贴小红书<b>主页</b>链接(xiaohongshu.com/user/profile/…,不要贴笔记链接);关键词直接写词</li>
         <li><b>Tracker</b>:竞对账号填 <b>XHS</b>,关键词填 <b>KW</b></li>
         <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
-        <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
+        <li>下一次同步(每月 1、11、21 号)自动生效;停止追踪 = 取消勾,不用删行</li>
       </ol>
       <p>加账号的标准:跟我们领域相关 / 内容有爆款相 / 值得学。发现雷达里某账号长期没爆款,把它 Active 取消,腾出额度换新的。</p>
     </section>
@@ -1069,7 +1069,7 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
         <tr><th>现象</th><th>原因</th><th>解决</th></tr>
         <tr><td>改了状态没反应 / 报错</td><td>网络断了,或页面是旧版</td><td>刷新页面(Ctrl+Shift+R)再试</td></tr>
         <tr><td>队友改的状态我看不到</td><td>页面最多 10 分钟同步一次</td><td>刷新页面即可;自己的改动是即时的</td></tr>
-        <tr><td>网页打不开 / 数据是空的</td><td>每周自动更新那天可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
+        <tr><td>网页打不开 / 数据是空的</td><td>自动更新那天(每月 1、11、21 号)可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
       </table>
       <p>状态存在云端(Supabase),换电脑、关机都不会丢,全团队实时共享。</p>
     </section>
@@ -1348,7 +1348,7 @@ def main():
 
     def group(p):
         seen, posted = _d(p.get("seen")), _d(p.get("date"))
-        fresh = bool(p["kw"] and seen and posted and (seen - posted).days <= 8)
+        fresh = bool(p["kw"] and seen and posted and (seen - posted).days <= 10)
         return p["src"] + ("\u0001new" if fresh else "")
 
     by_src = {}
@@ -1359,15 +1359,15 @@ def main():
         med = statistics.median(engs) if len(engs) >= 3 else 0
         p["x"] = round((p["eng"] or 0) / med, 1) if med > 0 else 0
 
-    # 本周 Top 10: of the notes the radar found for the first time in the last
-    # 7 days, the 10 that beat their group's median the most
+    # 本轮 Top 10: of the notes the radar found for the first time in this round
+    # (syncs run on the 1st, 11th and 21st, so within the last 9 days), the 10 that beat their group's median the most
     new = [p for p in unique
-           if _d(p.get("seen")) and (today_d - _d(p["seen"])).days <= 7]
+           if _d(p.get("seen")) and (today_d - _d(p["seen"])).days <= 9]
     for p in new:
         p["isnew"] = True
     for p in sorted(new, key=lambda p: (-(p.get("x") or 0), -(p["eng"] or 0)))[:10]:
         p["wk"] = True
-    print(f"  本周新发现 {len(new)} 条, Top 10 已标出")
+    print(f"  本轮新发现 {len(new)} 条, Top 10 已标出")
 
     # trending hashtags among outlier posts
     from collections import Counter

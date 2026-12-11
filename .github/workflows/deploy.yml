@@ -5,8 +5,8 @@ on:
     workflows: ["Analyze Posts", "Rewrite To My Voice"]
     types: [completed]
   schedule:
-    # 兜底:万一上游链条断了,每周三 16:00 大马时间(UTC 08:00)也重建一次
-    - cron: "0 8 * * 3"
+    # 兜底:万一上游链条断了,同步当天 16:00 大马时间(UTC 08:00)也重建一次
+    - cron: "0 8 1,11,21 * *"
   workflow_dispatch:
 
 permissions:
