@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>
+/* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
+(function () {
+  var KEY = 'vr-theme', root = document.documentElement, pref = 'light';
+  try { pref = localStorage.getItem(KEY) || 'light'; } catch (e) {}
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function apply() {
+    var dark = pref === 'dark' || (pref === 'system' && mq && mq.matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-theme-pref', pref);
+  }
+  function changed() { apply(); document.dispatchEvent(new Event('themechange')); }
+  apply();
+  window.vrTheme = {
+    get: function () { return pref; },
+    set: function (v) { pref = v; try { localStorage.setItem(KEY, v); } catch (e) {} changed(); }
+  };
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref === 'system') changed(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
+})();
+</script>
+<title>工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
+    --font:'Inter',-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    --disp:'Space Grotesk','Inter','PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); -webkit-font-smoothing:antialiased; }
+  ::selection { background:rgba(94,161,255,.3); }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:var(--scroll); border-radius:8px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .ic { width:14px; height:14px; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none; }
+
+  header { position:sticky; top:0; z-index:50; background:var(--header-bg);
+    backdrop-filter:blur(14px); border-bottom:1px solid var(--border); padding:13px 20px; }
+  .hrow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; max-width:1200px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:10px; margin-right:auto; }
+  .mark { width:31px; height:31px; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--fire1),var(--fire2)); box-shadow:0 4px 16px rgba(255,92,80,.35); }
+  .mark .ic { width:17px; height:17px; color:#fff; }
+  h1 { font-family:var(--disp); font-size:16.5px; font-weight:700; line-height:1.15; }
+  h1 small { display:block; color:var(--faint); font-family:var(--font); font-weight:400; font-size:10.5px; }
+  .me { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); cursor:pointer;
+    background:var(--card); border:1px solid var(--border); border-radius:10px; padding:7px 12px;
+    transition:border-color .18s; }
+  .me:hover { border-color:var(--border-hi); }
+  .me b { color:var(--text); }
+
+  nav { display:flex; gap:7px; max-width:1200px; margin:12px auto 0; flex-wrap:wrap; }
+  .ntab { display:inline-flex; align-items:center; gap:7px; background:var(--card);
+    border:1px solid var(--border); border-radius:999px; padding:7px 16px; font-size:13.5px;
+    color:var(--muted); cursor:pointer; user-select:none; transition:all .18s; }
+  .ntab:hover { border-color:var(--border-hi); color:var(--text); }
+  .ntab.on { color:var(--text); background:linear-gradient(135deg,rgba(255,138,61,.15),rgba(255,77,109,.15));
+    border-color:rgba(255,120,90,.45); }
+
+  main { max-width:1200px; margin:22px auto; padding:0 20px; }
+  .page { display:none; } .page.on { display:block; }
+
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .stat { flex:1; min-width:130px; background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px; }
+  .stat .v { font-family:var(--disp); font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stat .l { color:var(--faint); font-size:12px; margin-top:2px; }
+  .stat.sh .v { color:var(--orange); } .stat.dn .v { color:var(--green); } .stat.pd .v { color:var(--accent); }
+
+  section { background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:16px 18px; margin-bottom:16px; }
+  section h2 { font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  section h2 .ic { color:var(--orange); }
+  section h2 small { color:var(--faint); font-weight:400; font-size:11.5px; margin-left:auto; }
+  .row { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border);
+    font-size:13px; flex-wrap:wrap; }
+  .row .hookline { flex:1; min-width:200px; color:var(--text); overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  .row .hookline small { color:var(--faint); display:block; font-size:11px; margin-top:1px; }
+  .row .who2 { color:var(--accent); text-decoration:none; font-weight:600; font-size:12px; white-space:nowrap; }
+  .xb { font-family:var(--disp); font-weight:600; font-size:11px; color:var(--orange);
+    border:1px solid rgba(240,163,63,.4); background:rgba(240,163,63,.07); border-radius:99px;
+    padding:2px 8px; white-space:nowrap; }
+  .pill { display:inline-flex; align-items:center; gap:4px; background:var(--inset); color:var(--muted);
+    border:1px solid var(--border); border-radius:9px; padding:5.5px 10px; font-size:11.5px;
+    cursor:pointer; text-decoration:none; font-family:var(--font); transition:all .18s; white-space:nowrap; }
+  .pill .ic { width:11px; height:11px; }
+  .pill:hover { color:var(--accent); border-color:rgba(94,161,255,.5); }
+  .pill.ok:hover { color:var(--green); border-color:rgba(63,214,143,.5); }
+  .pill.bad:hover { color:var(--red); border-color:rgba(255,92,92,.5); }
+  .none { color:var(--faint); font-size:13px; padding:14px 0 6px; }
+
+  .act { display:flex; gap:9px; padding:7px 0; border-top:1px solid var(--border);
+    font-size:12.5px; color:var(--muted); }
+  .act time { color:var(--faint); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .act b { color:var(--text); font-weight:600; }
+  .act .to { color:var(--orange); }
+
+  #radarWrap { height:calc(100vh - 150px); min-height:500px; border:1px solid var(--border);
+    border-radius:16px; overflow:hidden; }
+  #radarWrap iframe { width:100%; height:100%; border:0; }
+
+  .sop { max-width:820px; }
+  .sop h3 { font-size:15px; margin:22px 0 10px; display:flex; gap:8px; align-items:center; }
+  .sop h3 .ic { color:var(--orange); }
+  .sop ol { margin:0 0 8px 22px; color:var(--muted); font-size:13.5px; line-height:1.9; }
+  .sop ol b { color:var(--text); }
+  .sop p { color:var(--muted); font-size:13px; line-height:1.7; margin-bottom:6px; }
+  .sop table { border-collapse:collapse; font-size:13px; margin:8px 0; }
+  .sop td, .sop th { border:1px solid var(--border); padding:7px 14px; color:var(--muted); }
+  .sop th { color:var(--text); background:var(--card-hi); }
+
+  #mission { border:1px solid rgba(255,120,90,.35); border-radius:16px; padding:15px 18px;
+    margin-bottom:14px; background:linear-gradient(135deg,rgba(255,138,61,.10),rgba(255,77,109,.10)); }
+  #mission .mt { font-weight:600; font-size:14px; display:flex; gap:8px; align-items:center; }
+  #mission .mt .ic { color:var(--orange); }
+  #mission .md { color:var(--muted); font-size:12.5px; margin-top:5px; line-height:1.6; }
+  #mission .md b { color:var(--text); font-family:var(--disp); }
+  #overlay { position:fixed; inset:0; background:var(--overlay); backdrop-filter:blur(6px);
+    z-index:200; display:none; place-items:center; }
+  #overlay.show { display:grid; }
+  .obox { background:var(--card); border:1px solid var(--border-hi); border-radius:18px;
+    padding:28px 30px; width:min(92vw,380px); }
+  .obox h2 { font-family:var(--disp); font-size:18px; margin-bottom:6px; }
+  .obox p { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .obox input, .obox select { width:100%; background:var(--inset); color:var(--text);
+    border:1px solid var(--border); border-radius:10px; padding:10px 13px; font-size:14px;
+    font-family:var(--font); margin-bottom:11px; }
+  .obox input:focus, .obox select:focus { border-color:var(--accent); outline:none; }
+  .obox button { width:100%; background:linear-gradient(135deg,var(--fire1),var(--fire2));
+    color:#fff; border:0; border-radius:10px; padding:11px; font-size:14px; font-weight:600;
+    font-family:var(--font); cursor:pointer; }
+  .obox button:active { transform:scale(.98); }
+
+  #toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(8px);
+    background:var(--card-hi); border:1px solid var(--border-hi); border-radius:11px;
+    padding:11px 20px; font-size:13px; display:none; z-index:300; opacity:0;
+    box-shadow:0 12px 32px var(--shadow); transition:opacity .2s, transform .2s; }
+  #toast.show { display:block; opacity:1; transform:translateX(-50%) translateY(0); }
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m10 8 6 4-6 4Z"/><rect x="2" y="4" width="20" height="16" rx="3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+</svg>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="mark"><svg class="ic"><use href="#i-flame"/></svg></div>
+      <h1>工作台<small id="updated"></small></h1>
+    </div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+    <div class="me" id="meBtn" title="点击修改身份">
+      <svg class="ic"><use href="#i-user"/></svg><span id="meLabel">未登记</span>
+    </div>
+  </div>
+  <nav>
+    <div class="ntab on" data-p="work"><svg class="ic"><use href="#i-clock"/></svg>今日工作</div>
+    <div class="ntab" data-p="radar"><svg class="ic"><use href="#i-radar"/></svg>爆款雷达</div>
+    <div class="ntab" data-p="sop"><svg class="ic"><use href="#i-book"/></svg>SOP</div>
+  </nav>
+</header>
+<main>
+  <div class="page on" id="p-work">
+    <div id="mission"></div>
+    <div class="stats">
+      <div class="stat pd"><div class="v" id="stPending">–</div><div class="l">未处理(待挑选)</div></div>
+      <div class="stat sh"><div class="v" id="stShoot">–</div><div class="l">拍摄中</div></div>
+      <div class="stat dn"><div class="v" id="stDone">–</div><div class="l">已处理</div></div>
+    </div>
+    <section id="secShoot">
+      <h2><svg class="ic"><use href="#i-video"/></svg>拍摄中队列<small>做完一条,点「完成」</small></h2>
+      <div id="shootList"></div>
+    </section>
+    <section id="secPick">
+      <h2><svg class="ic"><use href="#i-flame"/></svg>本周待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
+      <div id="pickList"></div>
+    </section>
+  </div>
+  <div class="page" id="p-radar"><div id="radarWrap"></div></div>
+  <div class="page sop" id="p-sop">
+    <section>
+      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 每周选题流程(周一,约30分钟)</h3>
+      <ol>
+        <li>打开<b>爆款雷达</b>,点快筛「<b>真爆款 ×2+</b>」+「<b>近7天</b>」</li>
+        <li>看「爆款热词」确认本周主题方向(热词越多的主题越优先)</li>
+        <li>挑 <b>3–5 条</b>适合改编的。标准:话题跟我们相关 / Hook 可复制 / 我们拍得出来</li>
+        <li>每条点「<b>Brief</b>」复制 → 发到拍摄群</li>
+        <li>把选中的卡片<b>拖到「拍摄中」</b></li>
+        <li>明显不适合的拖「跳过」,保持未处理越少越好</li>
+      </ol>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-video"/></svg>SOP-02 · Content Creator 拍摄改编流程(每条 ≤1天)</h3>
+      <ol>
+        <li>打开工作台「<b>今日工作</b>」,看拍摄中队列,从最旧的开始</li>
+        <li>打开原帖看 <b>3 遍</b>:第1遍看整体 / 第2遍拆 Hook(前3秒为什么让人停下) / 第3遍记结构(几个镜头、什么节奏)</li>
+        <li><b>改编不照抄</b>:换成我们的案例、口吻、行业。保留结构,替换内容</li>
+        <li>拍摄 → 剪辑。<b>前3秒必须有钩子</b>,字幕开头即出</li>
+        <li>发布后回到工作台,该条点「<b>完成</b>」</li>
+      </ol>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-book"/></svg>SOP-03 · 状态定义(团队统一语言)</h3>
+      <table>
+        <tr><th>状态</th><th>意思</th><th>谁负责改</th></tr>
+        <tr><td>未处理</td><td>还没人筛选过</td><td>Marketer 每周清理</td></tr>
+        <tr><td>拍摄中</td><td>已选中,正在改编/拍摄/剪辑</td><td>Marketer 选中时拖入</td></tr>
+        <tr><td>已处理</td><td>已发布或已完成改编</td><td>Creator 完成时点</td></tr>
+        <tr><td>跳过</td><td>不适合我们,不再考虑</td><td>任何人</td></tr>
+      </table>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-radar"/></svg>SOP-04 · 看到「引流」标签的帖子怎么学</h3>
+      <p>带「引流」标的帖子,重点<b>不是内容,是漏斗</b>。记录三件事:</p>
+      <ol>
+        <li>留言<b>关键词</b>是什么?(例:留言「Start」)</li>
+        <li>送的<b>诱饵</b>是什么?(模板 / 课程 / 清单)</li>
+        <li>之后导去<b>哪里</b>?(DM 自动回复 → 链接 → 报名页)</li>
+      </ol>
+      <p>好的打法直接抄结构,用我们的 GHL / ManyChat 实现。</p>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-user"/></svg>SOP-05 · 竞对名单管理(发现好账号就加进来)</h3>
+      <ol>
+        <li>打开 Supabase「<b>competitors</b>」表,加一行</li>
+        <li><b>Username</b>:竞对账号贴小红书<b>主页</b>链接(xiaohongshu.com/user/profile/…,不要贴笔记链接);关键词直接写词</li>
+        <li><b>Tracker</b>:竞对账号填 <b>XHS</b>,关键词填 <b>KW</b></li>
+        <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
+        <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
+      </ol>
+      <p>加账号的标准:跟我们领域相关 / 内容有爆款相 / 值得学。发现雷达里某账号长期没爆款,把它 Active 取消,腾出额度换新的。</p>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-user"/></svg>SOP-06 · 第一次设置 & 常见问题</h3>
+      <ol>
+        <li><b>登记身份:</b>第一次打开工作台会弹「你是谁」→ 输名字、选角色。这决定你看到的任务卡和排版</li>
+        <li><b>直接改状态:</b>雷达里把卡片拖到上方分类,或用卡片下拉选。看到绿色 ✓ 就成了。<b>不需要输任何密钥</b> —— 这套系统天生只允许改状态,改不了别的数据,所以安全无需登录</li>
+      </ol>
+      <p><b>常见问题:</b></p>
+      <table>
+        <tr><th>现象</th><th>原因</th><th>解决</th></tr>
+        <tr><td>改了状态没反应 / 报错</td><td>网络断了,或页面是旧版</td><td>刷新页面(Ctrl+Shift+R)再试</td></tr>
+        <tr><td>队友改的状态我看不到</td><td>页面最多 10 分钟同步一次</td><td>刷新页面即可;自己的改动是即时的</td></tr>
+        <tr><td>网页打不开 / 数据是空的</td><td>每周自动更新那天可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
+      </table>
+      <p>状态存在云端(Supabase),换电脑、关机都不会丢,全团队实时共享。</p>
+    </section>
+  </div>
+</main>
+<div id="overlay"><div class="obox">
+  <h2>👋 你是谁?</h2>
+  <p>登记一次,方便团队知道是谁在操作。</p>
+  <input id="oName" placeholder="你的名字" maxlength="20">
+  <select id="oRole">
+    <option value="Marketer">Marketer(选题/投放)</option>
+    <option value="Content Creator">Content Creator(拍摄/剪辑)</option>
+    <option value="Boss">Boss</option>
+  </select>
+  <button id="oSave">进入工作台</button>
+</div></div>
+<div id="toast"></div>
+<script id="data" type="application/json">[{"id": "6af4778d0000000018028932", "tracker": "关键词搜索", "competitor": "Oliver8093", "caption": "这是我花了90w在吉隆坡买的小区…\n这是我买的小区, 和它楼下的理发店与超市[汗颜R] #投资买房  #豪宅  #ArmaniResidence  #吉隆坡", "transcript": "", "brk": "", "my": "", "tags": "投资买房, 豪宅, ArmaniResidence, 吉隆坡", "bait": false, "type": "图文", "likes": 507, "saves": 134, "shares": 237, "comments": 194, "eng": 835, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "6186ca4b000000001000e0f8", "thumb": "https://sns-na-i11.xhscdn.com/1040g008327edk3ia76005oc6p95k1o7opgr96a8?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-11-11", "url": "https://www.xiaohongshu.com/explore/6af4778d0000000018028932?xsec_token=YBc3CZPBHWCCuXcEEhRjJUteX0vTW2mV3zRz3q1u6Tf_Y%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.6}, {"id": "6af672a4000000001400ebff", "tracker": "关键词搜索", "competitor": "momo", "caption": "作为RumahWIP屋主,想替RumahWIP说句公道话\n相信每个人第一次听到\"RW\",就会联想到廉价屋. 包括我自己. 我们对廉价屋都有一些刻板印象包括遍地垃圾/尿味无处不在", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 386, "saves": 281, "shares": 103, "comments": 97, "eng": 764, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "6634f2490000000007007911", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes_pre_post/1040g3mo327gaq62fis005phku94hou8hdhseido?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-11-13", "url": "https://www.xiaohongshu.com/explore/6af672a4000000001400ebff?xsec_token=YBSMep8d8nno2yCpds56QV9rviHZ5dU5s7ukwTMa7w8rE%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.5}, {"id": "6834480a000000001101eb43", "tracker": "关键词搜索", "competitor": "香港流浪姐", "caption": "🇲🇾每天坐劳斯莱斯的名媛都住在哪里？\n原来有钱人的生活配置是这样的 马来西亚你还有多少是我不知道的！ ﻿#我的日常 ﻿ ﻿#豪宅 ﻿ ﻿#马来西亚 ﻿ ﻿#吉", "transcript": "", "brk": "", "my": "", "tags": "我的日常, 豪宅, 马来西亚, 吉", "bait": false, "type": "视频", "likes": 445, "saves": 191, "shares": 307, "comments": 31, "eng": 667, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "5f28e55b0000000001009d7b", "thumb": "https://sns-na-i11.xhscdn.com/spectrum/1040g34o31hunv4j65q0g5np8sldg97br1meo74o?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-05-26", "url": "https://www.xiaohongshu.com/explore/6834480a000000001101eb43?xsec_token=YB6T1TSGiDb6JVds6-cZIeS5o3DhhvcxC8_YtooTKg46A%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.3}, {"id": "695c6f1e000000000e03e4c6", "tracker": "关键词搜索", "competitor": "小安带你看房 l 美宅", "caption": "📍 BUKIT JALIL 新公寓不看会后悔！\n没租房！[斜眼R]月公只需 1,6 XX 起！ 适合 新手 / 出租 / 年轻打工者 / 小家庭 . [看R]F-EEH", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "视频", "likes": 292, "saves": 132, "shares": 69, "comments": 191, "eng": 615, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "68a08f9b0000000019021fb4", "thumb": "https://sns-na-i11.xhscdn.com/spectrum/1040g34o31qvuo0c8mu0g5q50hudmc7tkcrks1to?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-01-06", "url": "https://www.xiaohongshu.com/explore/695c6f1e000000000e03e4c6?xsec_token=YBTeRKwBAjl4rAuhXJfsV_lS4eqCGD05gCxJFQLIHFJYo%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.2}, {"id": "697c66c8000000001a03163a", "tracker": "关键词搜索", "competitor": "Cocomelon🍈", "caption": "🇲🇾OO后拿下🏠\n感觉这种layout在kl越来越少见了[笑哭R] 5min可以一条路到midvalley，10min到pj[赞R] 有谁", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "视频", "likes": 312, "saves": 86, "shares": 32, "comments": 21, "eng": 419, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "69346fd80000000032026c17", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831rv5av8d2s005q9kdvcckr0ngp6dc98?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-01-30", "url": "https://www.xiaohongshu.com/explore/697c66c8000000001a03163a?xsec_token=YBD7fhToik3jaE05dYuCKMgoRt2ggOOJIYKZIBNMsOWzE%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.8}, {"id": "6a046d9d000000001002d000", "tracker": "关键词搜索", "competitor": "Ugenz_Zane", "caption": "42🆗买5房❓Cheras现在已经卷成这样了吗\n这个价格我真的反复确认很多次。 KL Cheras附近，居然还能找到： ✅ 5房3厕 ✅ 3个车位🚗🚗🚗 ✅ 华人", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 175, "saves": 92, "shares": 97, "comments": 151, "eng": 418, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "5f40c29c000000000101c13f", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes_pre_post/1040g3mo32040hpjb7c005nq0oae0bg9vksfc560?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-05-13", "url": "https://www.xiaohongshu.com/explore/6a046d9d000000001002d000?xsec_token=YBsLYg2GfZ__nUsS4s1LzyvyIjfYtA8CZQq-0oN_t0744%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.8}, {"id": "6ab8952a000000001c00dd95", "tracker": "关键词搜索", "competitor": "小小瑞学长", "caption": "欢迎回到你家，吉隆坡500平房子长啥样\n#吉隆坡  #房产  #第二家园", "transcript": "", "brk": "", "my": "", "tags": "吉隆坡, 房产, 第二家园", "bait": false, "type": "视频", "likes": 357, "saves": 39, "shares": 21, "comments": 13, "eng": 409, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "6a9d911d000000001400c402", "thumb": "https://sns-na-i11.xhscdn.com/1040g008325jud5q1446g5qkti4el1h02m2441o0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-09-27", "url": "https://www.xiaohongshu.com/explore/6ab8952a000000001c00dd95?xsec_token=YBl1RFjueJ6VNHfe_u753ErEgNM717i2xkHBQBlVarTXE%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.8}, {"id": "6ab68eac000000000d00adb2", "tracker": "关键词搜索", "competitor": "私人领域", "caption": "🇲🇾”不要骗我哦”\n第一次跟他提到这间 Semi-D， 他的第一反应是：“Semi-D？这个价钱？” 因为看了这么多房子， 现在市面上的 S", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 194, "saves": 52, "shares": 41, "comments": 116, "eng": 362, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "69f0638c000000000d034c01", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes_pre_post/1040g3mo325htnnog3k0g5qfgce63ej013h2juvo?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-09-25", "url": "https://www.xiaohongshu.com/explore/6ab68eac000000000d00adb2?xsec_token=YBpIHmee7ujrF3tveEZPVGf3F-bC-4bGrUUlcpdBt63g8%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.7}, {"id": "6a64a9f30000000002003c00", "tracker": "关键词搜索", "competitor": "YY认真生活🍀", "caption": "最勇敢的决定 终于在吉隆坡有自己的家\n第一眼看了就爱上的房子 心心念念 终于等到啦❤️ 这一刻真的很不真实又很幸福。 很多人问 一个人在外面打拼值不值得 其实", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "视频", "likes": 247, "saves": 14, "shares": 10, "comments": 61, "eng": 322, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "5d6289f5000000000100198f", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes/1040g3l03231vvkefne005nb2h7qg86cf0rg88uo?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-07-25", "url": "https://www.xiaohongshu.com/explore/6a64a9f30000000002003c00?xsec_token=YB3A1kARq5_h1OncAuLS-JIPWiDSYEfdPjFZJ4E-bwEzQ%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.6}, {"id": "68f5dc92000000000301cde7", "tracker": "关键词搜索", "competitor": "阿紫集美", "caption": "被快乐教育滋养的11岁小孩，每一天都在发光\n在马来西亚陪读的日子里，我对“快乐教育”的理解越来越具象——不是让孩子漫无目的地玩，而是在每个成长细节里，给她“轻松前行", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 2155, "saves": 515, "shares": 63, "comments": 27, "eng": 2697, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "65349f140000000006006d29", "thumb": "https://sns-na-i11.xhscdn.com/note_pre_post_uhdr/1040g3r831nrp93su6g705p9kjsa1gr99cosuvqo?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-10-21", "url": "https://www.xiaohongshu.com/explore/68f5dc92000000000301cde7?xsec_token=YBgzMGvRO8ZcvoVpQXo2u32RVJBeMF4UeG62OBMjv2-WE%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 2.9}, {"id": "6a7321df000000000c033c00", "tracker": "关键词搜索", "competitor": "唐老师的陪读生活 已启程", "caption": "参观马来西亚国际学校后，河南的孩子沈默了\n在马来西亚寄宿学英语的最后一周，应妈妈们的要求，带几个郑州的初中生看了几个马来西亚的国际学校。 看到校园的设施，课程设计", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 1448, "saves": 199, "shares": 66, "comments": 292, "eng": 1939, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "6a3166ff000000000d035c00", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes/1040g3l0323g437rk7q505qhhcrvjen00hrqfb0o?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-08-05", "url": "https://www.xiaohongshu.com/explore/6a7321df000000000c033c00?xsec_token=YBxVVZhXW7ySmGy9PkY3fmDMugD5G9yLoQcZAzxznAJCk%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 2.1}, {"id": "684bed34000000002100c84f", "tracker": "关键词搜索", "competitor": "ST-马来西亚陪读 （已回国）", "caption": "马来西亚陪读生活-回国\n#海外生活  #马来西亚  #带孩子出国  #馬來西亞留学  #回国  #陪读妈妈", "transcript": "Hello大家好 我是ST一個今年年初從江蘇轉來馬來西亞的陪讀媽媽今天是我們來到馬來西亞陪讀的第124天也是結束在大馬陪讀的最後一天後台收到了很多關心我的朋友們來問候我最近的情況最近我一直在忙著收拾行李搬家回國時間上有些緊湊所以沒有來得及更新因為去新加坡一趟以為可以在一國直播的結果誤打誤撞不小心把在大馬的直播認證取消了短時間內申請不回來所以暫時無法開播還請盡量很多人問我為什麼回國又走得這麼急促是因為我和孩子都發現這邊的教育的落差不是我們所想要的沒有對錯每一步都是最好的安排我很慶幸帶著孩子在大馬的這一段經歷因為不來一趟我們永遠都不知道自己到底要過什麼樣的生活在國內跟著大家盲目的陷入風捲的狀態我家姐姐之前在國內的成績非常好驕傲到厭學來到大馬之後她開始發現到自己的不足跟我說媽媽我終於知道你為什麼要讓我學習在國內我們從幼兒園開始就是有英語外交課姐姐在國內讀到三年級轉來大馬或許是每一次考試她都能夠名列前茅每一次比賽她都能夠獲得優異的成績她原本一直活在自己的優越感裡面來到大馬以後她漸漸失去在國內的優越的光環她開始發現到自己原本在班裡名列前茅的英語成績在這裡卻遠遠的不足她開始跟我要求她說她要回國讀書說在這裡很無聊根據我的了解這裡的教育大概是以快樂為主老師比較尊重孩子學習狀態和品質比較要靠自主的自我意識和自由發揮很多人說我焦慮其實不是的我是一個一直以來都非常清楚自己要什麼的人我想要的我會拼命的努力去爭取當我發覺不是我想要的時候我就會不顧一切損失離開我認為人的生活本就不應該被定義一成不變它就是對的很多人活了大半輩子都不知道自己想要的是什麼都不知道活著到底是為了什麼其實靜下心來的時候想想這個問題還滿好的人無遠慮必有盡憂其實只要自己和孩子是快樂的不管在哪裡生活都沒有對錯大馬的生活非常的美好除了日常的生活品質可能不能和國內相比較以外可是在這裡生活精神很富足大馬的華人和我一直以來遇到的中國陪讀家長們都非常的熱心友好他們是我一個人在一國塌香生命中的一道光一直指引著我前進我真的很捨不得離開當初我是因為家長工作調動原因來到馬來西亞原本是計劃讀這裡的本地花修可是因為自己對當地的政策不了解在租好房子以後出現了一些變故導致入學失敗無奈之下因為自己和孩子非常喜歡大馬所以想盡一些辦法留下來一個人走了很多路入了很多坑除了經濟上損失比較大以外個人認為還是挺值得的因為同時我也收穫到了很多的美好和各路的朋友我現在在這裡過得非常的好也很開心偶爾也會遇到一些不開心的事我比較直接好與不好我都不會隱藏自己的情緒大部分我發表的內容其實是給自己看的記錄自己的生活無形中收穫到了很多幫助我並支持我的朋友們我目前的狀態是已經申請了返回國內的國際學校但是姐姐需要參加一個入學考試國內的入學考試是免費的因為我在大馬這邊學校的押金拿不回來所以我暫時辦理了休學等這趟回國把國內學籍問題解決了再回來大馬處理一切收尾今天我退房了關於住房和押金的問題後續我再跟大家解釋我買的車只有一個月回去的太匆忙沒來得及脫手也有很多人詢問我暫時先擺放在朋友家如果後續有需要買車逮捕的也可以跟我聯繫因為跟我訂車的人都有太多不確定的因素所以最後以付全款交易過戶後為准我的時間太緊湊了後續再跟大家分享再次謝謝一路關心我的好朋友們", "brk": "", "my": "", "tags": "海外生活, 马来西亚, 带孩子出国, 馬來西亞留学, 回国, 陪读妈妈", "bait": false, "type": "视频", "likes": 708, "saves": 125, "shares": 70, "comments": 102, "eng": 935, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "629ede2f000000001902b445", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831ilq4bpn1g005okuronmdd25khh0jt0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-06-13", "url": "https://www.xiaohongshu.com/explore/684bed34000000002100c84f?xsec_token=YBDYCnPedEL7s7bNbNTYSTukfpI_oke9yUhDudd1dDwiQ%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.0}, {"id": "683bb145000000002202ae74", "tracker": "关键词搜索", "competitor": "你的杠晶", "caption": "𝙑𝙇𝙊𝙂✨移居大马🇲🇾2年是时候买房子🏠啦\n最近在大马生活整整两年了 想起2023年5月23日我们一家三口逃离加拿大 转头带着🧳来到马来西亚🇲🇾 这个国家以前", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "视频", "likes": 740, "saves": 65, "shares": 73, "comments": 91, "eng": 896, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "5e625eaa00000000010083d9", "thumb": "https://sns-na-i11.xhscdn.com/1040g2sg31i5veuqumk705nj2bql090upnjfksuo?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-06-01", "url": "https://www.xiaohongshu.com/explore/683bb145000000002202ae74?xsec_token=YB86ax1OsZ4ybQeiTCIu_bkf3B1Ku9HNEF-OwDtrwGrjE%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.0}, {"id": "6ac21b6f000000001301ac80", "tracker": "关键词搜索", "competitor": "小小瑞学长", "caption": "马来西亚的物价到底贵不贵\n对于留学生，和陪读家庭，今天一个视频讲清楚!#马来西亚留学  #留学生  #陪读", "transcript": "", "brk": "", "my": "", "tags": "马来西亚留学, 留学生, 陪读", "bait": false, "type": "视频", "likes": 648, "saves": 102, "shares": 74, "comments": 91, "eng": 841, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "6a9d911d000000001400c402", "thumb": "https://sns-na-i11.xhscdn.com/1040g008325t80278465g5qkti4el1h02lq9p08o?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-10-04", "url": "https://www.xiaohongshu.com/explore/6ac21b6f000000001301ac80?xsec_token=YBVLyRb5vz67gDz61Kac0UdHII0_N2--Sf-L_S-aY8R_4%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.9}, {"id": "69d76187000000001f002df6", "tracker": "关键词搜索", "competitor": "芝芝在大马", "caption": "你们对马来西亚的印象是怎样的?#马来西亚 #海外生活 #海外留学 #吉隆坡 #留\n你们对马来西亚的印象是怎样的?#马来西亚  #海外生活  #海外留学  #吉隆坡  #留学", "transcript": "", "brk": "", "my": "", "tags": "马来西亚, 海外生活, 海外留学, 吉隆坡, 留学", "bait": false, "type": "视频", "likes": 509, "saves": 42, "shares": 16, "comments": 25, "eng": 576, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "6420439d0000000011023afa", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831uo0r36u2q005p108eekcenqbudela0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-04-09", "url": "https://www.xiaohongshu.com/explore/69d76187000000001f002df6?xsec_token=YBbm6QI32C3u4WNHIC6bpi9kLGYPkHReqoldSZ7eEUQOg%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.6}, {"id": "6ad75acf00000000280086d5", "tracker": "关键词搜索", "competitor": "莫小林Maureen", "caption": "马来西亚陪读，一大一小，一年花多少？\n#陪读费用  #马来西亚低龄留学  #大马陪读  #真实记录", "transcript": "", "brk": "", "my": "", "tags": "陪读费用, 马来西亚低龄留学, 大马陪读, 真实记录", "bait": false, "type": "视频", "likes": 377, "saves": 69, "shares": 145, "comments": 87, "eng": 533, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "5df390190000000001002537", "thumb": "https://sns-na-i11.xhscdn.com/1040g008326i00oelk4005nfji0cg899ns44nlu8?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-10-20", "url": "https://www.xiaohongshu.com/explore/6ad75acf00000000280086d5?xsec_token=YBS6YYhe4G1tj37imJCzvlitKRSwe4JGsa53jEC-kjwEM%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.6}, {"id": "6ad77dba00000000290113ed", "tracker": "关键词搜索", "competitor": "鲸姐带娃遛大马", "caption": "危险⚠️别来马来西亚啦\n不是说马来西亚不安全，也不是劝退真心想来陪读、读书、正常旅游的家庭。 只是最近东南亚反诈的消息满天飞，很多新闻容易让人两", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "视频", "likes": 342, "saves": 64, "shares": 49, "comments": 68, "eng": 474, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "5c18db76000000000601394d", "thumb": "https://sns-na-i11.xhscdn.com/1040g2sg326i48l7j4q705n0ordr1ieadiupul9o?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-10-20", "url": "https://www.xiaohongshu.com/explore/6ad77dba00000000290113ed?xsec_token=YBS6YYhe4G1tj37imJCzvlihs1CtLwi4Jqfi7tLG_eOho%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.5}, {"id": "6a01c52e000000000f03ac00", "tracker": "关键词搜索", "competitor": "Huixin", "caption": "这个发展商疯了吧⁉️5房才4OOK⁉️\n📍KL Cheras | Sg Long 华人区+大学城+富人区 Location真的没得嫌😍 为什么这么多人来看这", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 322, "saves": 133, "shares": 186, "comments": 113, "eng": 568, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "5f9d0f21000000000100611e", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes_pre_post/1040g3mo3201cdt4f7e405nst1sgg8o8u63ku4ko?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-05-11", "url": "https://www.xiaohongshu.com/explore/6a01c52e000000000f03ac00?xsec_token=YBYk4utVoKGZ1HEiQp6GeICfBWIMvzmJQQwI6hcux-fsU%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.1}, {"id": "6ae2adb8000000001a01ebac", "tracker": "关键词搜索", "competitor": "别墅记录", "caption": "🇲🇾吉隆坡东姑山出售✨\n仅有 7 栋全新现代风格独立式洋房，坐落于 Bukit Tunku 尊贵私密的高端住宅区, 地点优势，非常适合大家庭和三", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 414, "saves": 73, "shares": 359, "comments": 40, "eng": 527, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "6a1674c4000000000d035c01", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/spectrum/1040g3ug326s5699s52005qgmej23en01bo9g0mg?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-10-29", "url": "https://www.xiaohongshu.com/explore/6ae2adb8000000001a01ebac?xsec_token=YBeE7fmWfGIeZqaHlN_e-OKpQSFeCeUBfEDqeG7EYG2Og%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.0}, {"id": "6964e2c6000000002202ef64", "tracker": "关键词搜索", "competitor": "水哥看大马", "caption": "🇲🇾终于有人把吉隆坡房子说清楚\n吉隆坡投资？陪读？还是直接搬来？ ✅ 不同目的，买房区域完全不同 吉隆坡楼市分成【5大梯队】，一看就懂，直接对号入座", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 206, "saves": 162, "shares": 150, "comments": 1, "eng": 369, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "6904c1560000000037000794", "thumb": "https://sns-na-i11.xhscdn.com/notes_pre_post/1040g3k831r86taofga005q84o5bdo1skddau1c0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-01-12", "url": "https://www.xiaohongshu.com/explore/6964e2c6000000002202ef64?xsec_token=YB-2YfI1V5k-GSfD9vBNDb2c0x2I0sdVvCtZUkC-3w2Ok%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.7}, {"id": "68a2df3a000000001d011877", "tracker": "关键词搜索", "competitor": "房产茶水间🍵", "caption": "🇲🇾大马买房文化差异，华人区vs马来区\n想在马来西亚买房，但纠结选华人区还是马来区？文化、生活便利性、投资潜力...不同区域差异超大！这篇指南帮你快速搞懂，避免", "transcript": "", "brk": "", "my": "", "tags": "", "bait": false, "type": "图文", "likes": 143, "saves": 63, "shares": 7, "comments": 2, "eng": 208, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "65b682d4000000000d01dd83", "thumb": "https://sns-na-i11.xhscdn.com/notes_pre_post/1040g3k031lakepfe4q4g5pdmgba3bnc35llgi1g?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-08-18", "url": "https://www.xiaohongshu.com/explore/68a2df3a000000001d011877?xsec_token=YB6ME71f59fLPNF7aQ7DyuSmkyFnl6iYjULtT_YY-61Ic%3D&xsec_source=pc_search", "video": false, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.4}, {"id": "6ae81da2000000001a01481b", "tracker": "关键词搜索", "competitor": "🌈王暖暖", "caption": "\n吉隆坡找房Vlog，为了给娃做口饭，跑了三套公寓，全拍下来了，你们猜我定了哪个? #带娃出街look  #高性价比好房推", "transcript": "", "brk": "", "my": "", "tags": "带娃出街look, 高性价比好房推", "bait": false, "type": "视频", "likes": 176, "saves": 7, "shares": 2, "comments": 16, "eng": 199, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "5d99ad0c000000000100818f", "thumb": "https://sns-na-i11.xhscdn.com/spectrum/1040g34o3272bp77g6e105ncplk6090cfmdpsnu0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-11-06", "url": "https://www.xiaohongshu.com/explore/6ae81da2000000001a01481b?xsec_token=YBU4Ozd3aJFaSBJB1ZIzBWLCNSHX3zAbEdiMEU0veBiGE%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 0.4}, {"id": "69e8704200000000220258cb", "tracker": "关键词搜索", "competitor": "颜如晶", "caption": "8年积蓄！在马来西亚可以买到什么房子？\n#马来西亚  #吉隆坡  #vlog", "transcript": "马来西亚 无边永世 已经是所有国域的一个标配罗马皇宫 越看越嚣张了金身的金身皇很棒很棒 就买这一钱奔动8年 能在吉隆坡买什么样的房子呢妹妹啊 工作了这么久终于要购入第一个房产了做姐姐的 来给她插摩一下啊怎么样哇这是我们看的第一套房是一套双钥匙房平均面积是130平方米150万人民币左右一进门 咱们是来到了第一个钥匙打开的房这是单开的一个小房间可以出租配置是完整的可以放洗衣机啊 就个小厨房啊这个厕所 该是也是分离的可以出租到3000人民币一律然后呢 我们就有第二个钥匙进去了三房 两位然后这是客厅厨房里还有配备的一个小洗衣间这是他们的样板房这里有一个小小的客房第二个钥匙 一个双床这是给两个房间点个卫生间主播在大一个卫生间 相对大一点我该是真的就特别好外面就是我们的景观底下都是一些居民房都是永久地气的不会变成拖楼大厦也就是我们36层楼的这个景观不会被挡住 非常的好其实我这满是因为我这配上这景色真的不错在马来西亚然后无边有时已经是所有国际的一个标配还有一个很漂亮的建筑床铁山可以在这边了这里有这个阅读室三个烧火炉晚上喝点小酒 押湖的他们的妹妹正在往里进的是渔家房这里还有一个游戏房还有点桌球不错 还有一个小朋友的这种活动区很棒 很棒就买这一间我踢妹妹总结一下是套房150万人民币中间可以带一个租库能租到3000块钱一个月首货要付10%35年就是一个月大概多到8000块钱10万百分我现在本人给到8分一个月多分8.58分第二套这个位置但是这不是我们住的地方刚才发生了潘空容我们是不是直接连接这个连接的连接这总共只有490块一个办公区和一个租序的股市也是在我们的一个黄金地段一房一位58平方米来参观一下办装修给到大家就是有贴纸的就是它送来牛人鸡冰箱奇迹鸡这方式的一个护士非常宽敞它的卫生间外面也能进一边也能进房间里其他的我觉得这个是很容易一个人住力度还非常好差不多像外摊还有分带阳台跟不带阳台但是带阳台要多20万我个人觉得咱们不需要阳台把人家太热了我喝过的心都很烫好 立下这次刚才我们算了一下如果我们买下来的话带回一个月有给5800块但是是能住到60千块钱完全就是猪客帮我们的工房子真可以考虑的如果按这个角度来想你再给谁看房子我妹妹的房子第一次是这样子的泳池金色的接着折磚越看越嚣张了走的风格都是比较不一样的艺术设计这个地方叫做满家乐我们叫Moncaira旁边这个地方就是满家乐的整个商业城第三个房子90平米的大小130万的人民币的价格好划算先进来是一个大客厅从手边是一个厨房会带一个阳台楼下的卫生间没有洗澡的我们就可以上到二楼了如果我到时候装修的话我会一顶一副客上楼它就是硬入眼帘了就是两个卧室先从赤窝开始看它这个设计和它这个房型让那个卧室看起来挺大的这里就是一个卫生间主卧的风格非常的好当然这些是不包在稍微一家价地就可以得到金装修这里还有一个小小的那种像冒兼一样的然后可以化妆呀什么的比较大的一个卫生间整体的小区的风格就是给你一种奢侈感这一个房型两房的话就带两个天城有没有朋友们喜欢已经来到了欧洲了这三东会是不一样的风格伦敦 米兰 巴黎80平米80万人民币的这个价三房两位一进来呢它依然是一个正方形的户型左边是咱们的一个小厨房也依然会有阳台这里是一个小的赤窝基本上它赤窝主卧的房型是差不多大小的然后会有一个卫生间这个卫生间跟客厅连在一起这里就是咱们的主卧主卧就是大一些的我感觉它把80平米用的很好还可以干十分离这个区域就是第三个房间你不想把它变成客厅的话你可以保留它做成书房 电竞房看来妹妹喜欢的拍了可以考虑可以考虑这样子的一个房子零首富工期35年也就是说一个月大概是2000块钱马币的一个贷款但是外国的朋友不能买四桃房已经看完了怎么样这就是之前的一套那你们喜欢哪一套呢开载评论区留下你们宝贵的意见", "brk": "", "my": "", "tags": "马来西亚, 吉隆坡, vlog", "bait": false, "type": "视频", "likes": 10479, "saves": 1203, "shares": 5233, "comments": 1284, "eng": 12966, "src": "吉隆坡房产", "kw": "吉隆坡房产", "aid": "5af6fccd6b58b75ef1eba1d7", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831v8lsqcriq704a58tcucr8enaec6bpo?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-04-22", "url": "https://www.xiaohongshu.com/explore/69e8704200000000220258cb?xsec_token=YBnDYpLGrWGSZkoDemIw4MhAcXT44n_vC8qOMESfJ7_60%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 25.1}, {"id": "68930d830000000002000dee", "tracker": "关键词搜索", "competitor": "小资剁手日记", "caption": "🇲🇾吉隆坡）28岁买房Vlog……装修怒省80%‼️\n📍D'looma, Jalan Ipoh KL #家是我的能量场 #下班回家第一眼 #吉隆坡薅羊毛 #家的养成计划", "transcript": "28歲女孩花了850千買了人生第一套850三坪里的小房子是當時一眼就看中了小雞拿到鑰匙那一刻練習小小機動好多人問我女孩子這麼拼幹嗎因為中秋還要吃肉飯啊宴房都開始貨比三家才定下刷爆小紅書才發現軟中又不是五坪八倉的外面有幾千塊的抽油煙機489塊拿下來還包了爐罩招拉是水龍頭不到50普通的才28塊現場都搶風了將我照顧客他們出房去這次的拿就是這個129塊的凡瓜吉生心一直在找到網紅款做功能水草一號便宜這300塊錢是因為包括一個切菜板還有一個籃還有這是龍頭是可以出的這邊是可以把洗碗液的他們這邊就不用買678塊一樣都是共產底價這種308塊也會採49塊揮一曲的話就直接找他們的Bassin cabinet set採139塊太大了貴還有108塊的比較有一雙的話就拿這種308塊萬千這邊都是線索能看的摩托還不用的店員說整個8月都是青蔥補折價頭腦衝就在這裡", "brk": "", "my": "", "tags": "家是我的能量场, 下班回家第一眼, 吉隆坡薅羊毛, 家的养成计划", "bait": false, "type": "视频", "likes": 2309, "saves": 1607, "shares": 523, "comments": 42, "eng": 3958, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "5c3449ca000000000503deae", "thumb": "https://sns-na-i11.xhscdn.com/1040g2sg31kt109r0j0005n1k9751fnlemde3nu8?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-08-06", "url": "https://www.xiaohongshu.com/explore/68930d830000000002000dee?xsec_token=YBBBpHgkJkOGlGAi1JKrhm5bvJY6LPIv2GVTLxBTJ4xRM%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 7.5}, {"id": "682dde020000000023003917", "tracker": "关键词搜索", "competitor": "莫小林Maureen", "caption": "一家三口旅居马来西亚一年花多少❓\n如果你对来马来西亚陪读的花销拿不准，那就参考这篇我用8个月的记账清单做的总结吧#中国人在大马  #带宝宝出国  #吉隆坡", "transcript": "把孩子带到马来西亚的国际学校一家人一起陪读到底要花多少钱今天就带你看看我们一家三口在吉隆坡费度一年的真实花销首先是学费我们家孩子今年8岁在吉隆坡的一所本地化的国际学校读三年级学费每年大概是2万马币除了学费 书本费CCA等其他分用加起来差不多是2000马币总计学费加杂费大概是22000马币除此之外呢 还有补费由于刚来大马孩子的原基础比较薄弱为了尽快的能跟上学校的全科内容多多一周补两次英语两次数学和一次科学加起来的总费用一个月大概是1400马币左右一年差不多是17000马币关于住房我们住的是一个在沙拉兰区域的两房公寓小区配有免费的健身房和游泳池等设施要学校开车大概是10分钟的距离治安也不错月租金是2400马币一年大约29000月费和电影费一个月大概是400马币左右一年大概是要4800网络用的是Time头两个月每个月是105之后每个月是147一年大概是1500马币所以全年住房三关的费用大概在30000马币这就是和饮食相关的一些生活开销我们一个月买菜去超市开销大概是在2000马币由于孩子每周要在外补课好几天来不及回家做饭所以在外用餐的费用并不少平均下来也有一千五左右了所以全年关于饮食相关的开销大概有六万二马币接下来是交通我们买了二手车一次性投入先不算大码标准的2.05我一生有十数便宜一次加不到80马币就加满了一个星期加一次一个月不超过300马币一年也就是3600马币还有每年探亲回国的机票网反得有3000马币左右加起来总计0600还有签证和保险费用每年由于孩子读书需要办理学签加了需要办理陪读签而且医疗保险也是硬性的规定这两项加起来差不多是1万马币左右最后由于马来西亚的价气比较多而且周边的导宇旅游资源也丰富我们流出了差不多1万马币的旅游费用所以总结一下的话我们在吉隆坡陪途一年的总花费大概是1470006马币按照最近一周的平均费率1.69来算的话折合人民币25万左右像美国内一线城市的国际学校或者欧美国家的留学成本的话马来西亚的教育质量和生活成本是比较平衡的当然你会发现我没有做服装的费用是因为这里真的可以替学家脱鞋过全年所以我们这部分费用几乎被忽略不及了如果你也在考虑陪读马来西亚这些数据或许会帮到你吧欢迎留言告诉我们你关心的费用细节我们下期视频见", "brk": "", "my": "", "tags": "中国人在大马, 带宝宝出国, 吉隆坡", "bait": false, "type": "视频", "likes": 2346, "saves": 881, "shares": 1804, "comments": 488, "eng": 3715, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "5df390190000000001002537", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831hofevq4ja005nfji0cg899nk1j8fp8?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-05-21", "url": "https://www.xiaohongshu.com/explore/682dde020000000023003917?xsec_token=YBcKvxFYlNx4mKgBz_4dWzZSpvTk3gg5vCB6CPhP36hEM%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 4.1}, {"id": "6adfe7c5000000001401ed5a", "tracker": "关键词搜索", "competitor": "外国女孩在马来西亚", "caption": "\n搬到吉隆坡了，努力搞钱买房！ #马来西亚  #吉隆坡  #海外生活  #搞钱  #买房", "transcript": "我卖掉了自己拥有的衣切搬到马来西亚了跟我宝贝来马来西亚两个月了终于挣到了几笔广告费我给自己一年的时间靠坐子妹体装购埋房的钱否则我只能回去了管着我一起见证我能不能现实我这个目标", "brk": "", "my": "", "tags": "马来西亚, 吉隆坡, 海外生活, 搞钱, 买房", "bait": false, "type": "视频", "likes": 2421, "saves": 102, "shares": 20, "comments": 213, "eng": 2736, "src": "吉隆坡买房", "kw": "吉隆坡买房", "aid": "655d8e990000000008003043", "thumb": "https://sns-na-i11.xhscdn.com/oss-sg/notes/1040g3l0326qb8h16is005pathqci0c23orrtpl0?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2026-10-26", "url": "https://www.xiaohongshu.com/explore/6adfe7c5000000001401ed5a?xsec_token=YBSP69mejYZIXVE3dXKZXRBSqV0_zh7ee7D-pxWWT97Ms%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 5.2}, {"id": "68a123ea000000001b03c697", "tracker": "关键词搜索", "competitor": "三娃宝妈大马留学寄宿", "caption": "马来西亚陪读｜无意中撞见的古晋宝藏老店\n#隐藏式美食 #马来西亚陪读  #古晋圣约瑟国际学校  #马来西亚国际学校  #砂拉越古晋 #大马  #旅行中的道地美食", "transcript": "沙拉月谷镜市区,藏着家不起眼的小店,名字很特别,blah blah网上少有推荐,据说开了好些年穿过一条设有踏脚石的水上通道进入店内,暖光硬着绿纸,松弛的腹骨掉掉我们七个人参照零桌,点了七个菜,喜欢招牌芒果鸭芒果甜裹着烤鸭酥,特色野菜美临重归重举马尼菜相对出彩,看着像油炸树叶,吃着像海苔,糯米鸡很香滑羊排外焦里嫩,海鲜菠萝炒饭分量足,好煎一般因为超预期大份,没吃完,服务员边打包边建议下次记得点小份,或少点一些,避免浪费走出店门,朋友感慨,并非刻意探寻,只是刚好遇见这市井老店,就像古境这座城一样实在大概正是这份不张扬的踏实,才撑得起这么多年的时光吧", "brk": "", "my": "", "tags": "隐藏式美食, 马来西亚陪读, 古晋圣约瑟国际学校, 马来西亚国际学校, 砂拉越古晋, 大马, 旅行中的道地美食", "bait": false, "type": "视频", "likes": 848, "saves": 583, "shares": 422, "comments": 19, "eng": 1450, "src": "马来西亚陪读", "kw": "马来西亚陪读", "aid": "5e0216a90000000001000569", "thumb": "https://sns-na-i11.xhscdn.com/1040g00831l91qer25i6g5ng22qkg81b94dphmo8?imageView2/format/jpg/q/90", "er": 0.0, "followers": 0, "date": "2025-08-17", "url": "https://www.xiaohongshu.com/explore/68a123ea000000001b03c697?xsec_token=YBXLoVdCX6uQb0KHis5bDLVmHMjPQwhgH6ej2HDGGivgo%3D&xsec_source=pc_search", "video": true, "ratio": 0, "score": 0.0, "status": "未处理", "x": 1.6}]</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const SUPA = 'https://hpzdpfkyjhensqzraryu.supabase.co';
+const ANON = 'https://cindyngproperties.github.io/my-viral-radar/';
+document.getElementById('updated').textContent = '数据更新于 2026-12-11 17:02 (GMT+8)';
+
+const $ = id => document.getElementById(id);
+const I = n => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+const getKey = () => ANON;  // anon key is baked in — safe, can only change status
+const firstLine = c => ((c || '').split('\n').map(l => l.trim()).filter(Boolean)[0] || '(无文案)');
+const byRec = {}; DATA.forEach(d => byRec[d.id] = d);
+
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  t.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ---- mission card ----
+function renderMission() {
+  const role = localStorage.getItem('tm_role') || '';
+  const name = localStorage.getItem('tm_name') || '';
+  const pend = DATA.filter(d => d.status === '未处理').length;
+  const hot = DATA.filter(d => d.status === '未处理' && (d.x || 0) >= 2).length;
+  const queue = DATA.filter(d => d.status === '拍摄中').length;
+  const done = DATA.filter(d => d.status === '已处理').length;
+  const m = $('mission');
+  if (role === 'Marketer') {
+    m.innerHTML = '<div class="mt">' + I('flame') + esc(name) + ',任务:从待挑选里选出值得拍的</div>'
+      + '<div class="md">待挑选 <b>' + pend + '</b> 条(其中真爆款 ×2+ 有 <b>' + hot + '</b> 条)'
+      + ' · 从下面清单直接选,或去雷达细看</div>';
+  } else if (role === 'Content Creator') {
+    m.innerHTML = '<div class="mt">' + I('video') + esc(name) + ',任务:清空拍摄中队列</div>'
+      + '<div class="md">队列还有 <b>' + queue + '</b> 条待做 · 已完成共 <b>' + done + '</b> 条</div>';
+  } else {
+    m.innerHTML = '<div class="mt">' + I('flame') + '团队概览</div>'
+      + '<div class="md">待挑选 <b>' + pend + '</b> 条 · 拍摄中 <b>' + queue + '</b> 条 · 已完成 <b>' + done + '</b> 条</div>';
+  }
+}
+
+function orderSections() {
+  // Marketer sees picks first; Creator sees shooting queue first
+  if ((localStorage.getItem('tm_role') || '') === 'Marketer') {
+    $('secShoot').parentNode.insertBefore($('secPick'), $('secShoot'));
+  } else {
+    $('secPick').parentNode.insertBefore($('secShoot'), $('secPick'));
+  }
+}
+
+// ---- identity ----
+function meLabel() {
+  const n = localStorage.getItem('tm_name'), r = localStorage.getItem('tm_role');
+  $('meLabel').innerHTML = n ? '<b>' + esc(n) + '</b>&nbsp;· ' + esc(r || '') : '未登记';
+}
+function showOverlay() {
+  $('oName').value = localStorage.getItem('tm_name') || '';
+  $('oRole').value = localStorage.getItem('tm_role') || 'Marketer';
+  $('overlay').classList.add('show');
+}
+$('oSave').onclick = () => {
+  const n = $('oName').value.trim();
+  if (!n) { $('oName').focus(); return; }
+  localStorage.setItem('tm_name', n);
+  localStorage.setItem('tm_role', $('oRole').value);
+  $('overlay').classList.remove('show');
+  meLabel(); orderSections(); renderMission();
+  refreshStatuses();
+};
+$('meBtn').onclick = showOverlay;
+meLabel();
+if (!localStorage.getItem('tm_name')) showOverlay();
+
+// ---- tabs ----
+document.querySelectorAll('.ntab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.ntab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p));
+  if (t.dataset.p === 'radar' && !$('radarWrap').querySelector('iframe')) {
+    const f = document.createElement('iframe'); f.src = 'index.html'; $('radarWrap').appendChild(f);
+  }
+});
+
+// ---- status write ----
+async function setStatus(d, val) {
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?post_id=eq.' + encodeURIComponent(d.id), {
+      method: 'PATCH',
+      headers: { 'apikey': ANON, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ status: val })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d.status = val;
+    cacheStatus(d.id, val);
+    toast('✓ @' + d.competitor + ' → ' + val, true);
+  } catch (e) {
+    toast('失败: ' + e.message, false);
+  }
+  renderWork();
+}
+
+// ---- 今日工作 ----
+function pillBtn(cls, icon, label) {
+  return '<button class="pill ' + cls + '">' + I(icon) + label + '</button>';
+}
+
+function renderWork() {
+  const pend = DATA.filter(d => d.status === '未处理');
+  const shoot = DATA.filter(d => d.status === '拍摄中');
+  const done = DATA.filter(d => d.status === '已处理');
+  $('stPending').textContent = pend.length;
+  $('stShoot').textContent = shoot.length;
+  $('stDone').textContent = done.length;
+
+  // shooting queue
+  const sl = $('shootList'); sl.innerHTML = '';
+  if (!shoot.length) sl.innerHTML = '<div class="none">队列是空的 — Marketer 去爆款雷达挑几条拖进「拍摄中」</div>';
+  shoot.forEach(d => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<a class="who2" href="' + (d.aid ? 'https://www.xiaohongshu.com/user/profile/' + d.aid : d.url) + '" target="_blank">@' + esc(d.competitor) + '</a>'
+      + ((d.x || 0) >= 2 ? '<span class="xb">×' + d.x + '</span>' : '')
+      + '<span class="hookline">' + esc(firstLine(d.caption)) + '</span>'
+      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + pillBtn('ok', 'check', '完成') + pillBtn('bad', 'x', '退回');
+    const btns = r.querySelectorAll('button');
+    btns[0].onclick = () => setStatus(d, '已处理');
+    btns[1].onclick = () => setStatus(d, '未处理');
+    sl.appendChild(r);
+  });
+
+  // picks
+  const picks = pend.filter(d => (d.x || 0) >= 2).sort((a, b) => (b.x || 0) - (a.x || 0)).slice(0, 8);
+  const pl = $('pickList'); pl.innerHTML = '';
+  if (!picks.length) pl.innerHTML = '<div class="none">暂时没有 ×2 以上的未处理爆款 — 等周一自动抓新数据</div>';
+  picks.forEach(d => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="xb">×' + d.x + '</span>'
+      + '<a class="who2" href="' + (d.aid ? 'https://www.xiaohongshu.com/user/profile/' + d.aid : d.url) + '" target="_blank">@' + esc(d.competitor) + '</a>'
+      + '<span class="hookline">' + esc(firstLine(d.caption))
+      + '<small>❤️' + fmt(d.likes) + ' · ⭐' + fmt(d.saves) + ' · 💬' + fmt(d.comments) + '</small></span>'
+      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + pillBtn('ok', 'video', '选中拍摄') + pillBtn('bad', 'x', '跳过');
+    const btns = r.querySelectorAll('button');
+    btns[0].onclick = () => setStatus(d, '拍摄中');
+    btns[1].onclick = () => setStatus(d, '跳过');
+    pl.appendChild(r);
+  });
+  renderMission();
+}
+
+function applyStatusCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    Object.keys(c).forEach(rid => { const d = byRec[rid]; if (d) d.status = c[rid]; });
+  } catch (e) {}
+}
+
+function cacheStatus(rid, val) {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    c[rid] = val; localStorage.setItem('st_cache', JSON.stringify(c));
+  } catch (e) {}
+}
+
+// ---- live statuses from Supabase ----
+async function refreshStatuses() {
+  applyStatusCache(); renderWork();  // last-known statuses first
+  if (Date.now() - (+localStorage.getItem('st_ts') || 0) < 600000) return;  // 10-min throttle
+  localStorage.setItem('st_ts', String(Date.now()));
+  const fresh = {};
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?select=post_id,status', { headers: { 'apikey': ANON } });
+    if (!r.ok) return;
+    (await r.json()).forEach(row => {
+      const d = byRec[row.post_id];
+      if (d) d.status = row.status || '未处理';
+      if (row.status && row.status !== '未处理') fresh[row.post_id] = row.status;
+    });
+    localStorage.setItem('st_cache', JSON.stringify(fresh));
+    renderWork();
+  } catch (e) {}
+}
+
+orderSections();
+renderMission();
+renderWork();
+refreshStatuses();
+</script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
+</script>
+</body>
+</html>
