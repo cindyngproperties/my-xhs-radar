@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 MODEL_NAME = os.environ.get("WHISPER_MODEL", "small")
 MAX_AGE_DAYS = int(os.environ.get("MAX_AGE_DAYS", "14"))
 VIDEO_LIMIT = int(os.environ.get("VIDEO_LIMIT", "40"))
@@ -33,7 +33,7 @@ MAX_CHARS = 5000
 
 
 def sb(path, method="GET", data=None, prefer=None):
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    key = "".join(os.environ["SUPABASE_SERVICE_ROLE_KEY"].split())  # drop stray spaces/line breaks from pasting
     headers = {"apikey": key}  # new-style keys are not JWTs: apikey header only
     if prefer:
         headers["Prefer"] = prefer

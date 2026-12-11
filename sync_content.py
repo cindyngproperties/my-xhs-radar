@@ -51,7 +51,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 ACTOR = "memo23~xiaohongshu-all-in-one-scraper"
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 
 POLL_INTERVAL = 20
 POLL_TIMEOUT = 900
@@ -125,7 +125,7 @@ def _request(url, method="GET", data=None, headers=None, timeout=60):
 
 
 def sb(path, method="GET", data=None, prefer=None):
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    key = "".join(os.environ["SUPABASE_SERVICE_ROLE_KEY"].split())  # drop stray spaces/line breaks from pasting
     headers = {"apikey": key}  # new-style keys are not JWTs: apikey header only
     if prefer:
         headers["Prefer"] = prefer
@@ -423,7 +423,7 @@ def build_rows(results, today):
 
 
 def main():
-    token = (os.environ.get("APIFY_TOKEN") or "").strip()
+    token = "".join((os.environ.get("APIFY_TOKEN") or "").split())
     if not token or not SUPABASE_URL or not os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
         print("ERROR: APIFY_TOKEN / SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY required")
         sys.exit(1)

@@ -28,7 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 NICHE = (os.environ.get("NICHE") or "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # Google 会陆续下线旧的免费档模型(gemini-2.0-flash、gemini-2.5-flash 都已经没了)。
@@ -101,7 +101,7 @@ def _request(url, method="GET", data=None, headers=None, timeout=120):
 
 
 def sb(path, method="GET", data=None, prefer=None):
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    key = "".join(os.environ["SUPABASE_SERVICE_ROLE_KEY"].split())  # drop stray spaces/line breaks from pasting
     headers = {"apikey": key}  # new-style keys are not JWTs: apikey header only
     if prefer:
         headers["Prefer"] = prefer
@@ -184,7 +184,7 @@ def main():
         print("ERROR: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY required")
         sys.exit(1)
     anthropic_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
-    gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    gemini_key = "".join((os.environ.get("GEMINI_API_KEY") or "").split())
     if anthropic_key:
         provider, delay = "anthropic", 0.5
         call = lambda p: analyze_anthropic(anthropic_key, p)

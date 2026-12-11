@@ -22,8 +22,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
-SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # public key, baked into the page
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_ANON_KEY = "".join((os.environ.get("SUPABASE_ANON_KEY") or "").split())  # public key, baked into the page
 # Set on GitHub → Settings → Secrets and variables → Actions → Variables.
 # Falls back to sensible defaults so the page still builds before they're set.
 BRAND = os.environ.get("BRAND") or "小红书爆款雷达"
@@ -1277,7 +1277,7 @@ refreshStatuses();
 
 
 def main():
-    svc = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or SUPABASE_ANON_KEY or "").strip()
+    svc = "".join((os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or SUPABASE_ANON_KEY or "").split())
     if not svc:
         print("ERROR: SUPABASE_SERVICE_ROLE_KEY is not set.")
         sys.exit(1)
